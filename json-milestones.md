@@ -1,4 +1,4 @@
-# JSON static API: plan and milestones
+# Vox Veritatis: JSON static API, plan and milestones
 
 Goal: export `interlinear.sqlite` to plain JSON files that any static page can load and search with HTML + JS.
 No server, no D1, no build step, no framework.
@@ -7,7 +7,8 @@ No server, no D1, no build step, no framework.
 
 ```
 web/
-  index.html  app.js  style.css  _headers
+  index.html  license.html  base.js  app.js  license.js  style.css
+  sw.js  manifest.webmanifest  icons/  _headers
   data/v1/
     manifest.json          schema, build id, counts, license, attribution
     books.json             [{code, name, abbr, testament, chapters}]
@@ -59,6 +60,17 @@ Total about 2,730 files and 54 MB. Cloudflare Pages free allows 20,000 files and
 ([limits](https://developers.cloudflare.com/pages/platform/limits/)).
 A reader loads about 2 KB gzip to read a chapter, and about 6 KB more for the word view (medians).
 
+## Data source, install and offline
+
+- Data URL, in order: `?data=URL`, `<meta name="vox-data" content="URL">` in `index.html`, then `data/v1/` next to the page.
+  Same site or https only. The CSP `connect-src` is the allow-list (now `'self'` and `https://cdn.jsdelivr.net`); a fork on another host adds it there and in `license.html`.
+  Example: `https://cdn.jsdelivr.net/gh/USER/REPO@v1.0.0/web/data/v1/`. Pin a tag; a branch name is cached for hours.
+- `license.html` reads `manifest.json` of the data in use and shows license, sources and which URL the data came from.
+- Install: `manifest.webmanifest`, icons, `sw.js`. Page files: network first, cache offline. Data files (`?v=build`): cache first, so a chapter works offline once read. A new build id empties the data cache.
+- jsDelivr limits: [packages over 50 MB or single GitHub files over 20 MB are not supported by default](https://github.com/ashitakaze/jsdelivr). The full export will be about 54 MB raw and still grows (M3), so it may not fit. Decide in M5: host only text, books and manifest on jsDelivr, or split the data.
+- GitHub Releases files send no CORS headers, so they cannot host this data (reported by [pmndrs](https://pmndrs.github.io/denoiser/docs/getting-started/models-and-weights); not tested here).
+- Idea for M5: a "save all for offline" button. All chapter text is only about 3 MB gzip.
+
 ## Client
 
 - Vanilla JS and about 3 KB of own CSS. Flask and FlightPHP are not needed for static files. Pico CSS is left out,
@@ -75,7 +87,7 @@ One script or page file per step, tested on `testkit/mkdb.py` before sending.
 | # | Deliverable | Done when | Status |
 |---|---|---|---|
 | M1 | `scripts/export_json.py` + `testkit/test_json.py`: manifest, books, text. `--book`/`--group`/`--testament` | Prints books, chapters, verses, translated vs gloss fallback, files, bytes, largest file. Full run: 66 / 1,189 / 31,218 | Done. Toy tests 18/18. Real stage 1 database: 66 / 1,189 / 31,218 verses (all fallback, no translations loaded), 1,191 files, 3.3 MB raw, ~1.4 MB gzip, largest PSA 119 (10 KB), 7.5 s. Not yet run on your full database |
-| M2 | `web/index.html`, `app.js`, `style.css` + `testkit/test_web.js`: read a chapter | Works locally and on a phone; contrast checked | Done. jsdom tests 26/26 (page logic, safe text, no inline script, contrast, spacing). Real headless Chromium on 390 px and 1100 px, light and dark: axe (WCAG 2.2 A/AA/AAA rules + best practice) 0 violations, no horizontal scroll, no console errors. Not yet seen on a physical phone or screen reader |
+| M2 | `web/index.html`, `app.js`, `style.css` + `testkit/test_web.js`: read a chapter | Works locally and on a phone; contrast checked | Done. jsdom tests 26/26 (page logic, safe text, no inline script, contrast, spacing). Real headless Chromium on 390 px and 1100 px, light and dark: axe (WCAG 2.2 A/AA/AAA rules + best practice) 0 violations, no horizontal scroll, no console errors. Not yet seen on a physical phone or screen reader. Later changes: renamed Vox Veritatis (web/ only); license on its own page (`license.html`); data URL setting; install and offline (`sw.js`). jsdom tests now 43/43. Real Chromium: Chrome reports no manifest or installability errors, visited chapters and the license page open with the web server stopped, an unvisited chapter shows the error message, and `?data=https://example.org/` is refused by the CSP |
 | M3 | words, lex, morph export + tap-a-word panel | Words 446,154 (TR reading B); AI gloss coverage printed | Todo |
 | M4 | occ, search files + search box | All four search types pass tests; real search time noted | Todo |
 | M5 | `_headers`, README section with the API shapes, deploy | Live on Pages | Todo |
@@ -97,6 +109,6 @@ npx wrangler pages deploy web
 
 ## Handoff
 
-M1 and M2 done. Next: M3 (words, lexicon and morphology export, tap-a-word panel). Open the page with `python -m http.server -d web 8000` (not file://); `web/data/` is generated, keep it out of git. Reuse `bible_export_common.py` (book selection, gloss priority,
+M1 and M2 done (renamed Vox Veritatis, license page, data URL setting, install and offline). Next: M3 (words, lexicon and morphology export, tap-a-word panel). Open the page with `python -m http.server -d web 8000` (not file://); `web/data/` is generated, keep it out of git. Reuse `bible_export_common.py` (book selection, gloss priority,
 verse translation) and `book_names_id.py`. `README.md` describes a `functions/` read API that is not in the repo;
 this static export can replace it for read access.

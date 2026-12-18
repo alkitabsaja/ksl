@@ -1,24 +1,18 @@
-/* Vox Antiqua reader (M2): loads the static JSON in data/v1 and shows one chapter at a time.
+/* Vox Veritatis reader: loads the static JSON (see base.js for where it comes from) and shows one chapter at a time.
    Routes: #GEN.1 (a chapter) and #GEN.1.5 (a chapter, scrolled to verse 5). Plain JS, no framework.
    All text goes into the page with textContent or text nodes, never as HTML. M3 adds the word panel, M4 search. */
 (() => {
   "use strict";
-  const DATA = "data/v1/";
+  const data = window.VoxData;
   const TAG = /\{[HG]\d+\}/g;                      // Strong's tags are not shown yet (M3 turns them into links)
   const $ = (id) => document.getElementById(id);
-  const state = { build: "", books: [], by: {}, shown: null, token: 0, first: true };
+  const state = { books: [], by: {}, shown: null, token: 0, first: true };
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text) e.textContent = text;
     return e;
-  }
-
-  async function getJSON(path, fresh) {
-    const res = await fetch(DATA + path + (fresh ? "" : "?v=" + state.build), fresh ? { cache: "no-cache" } : undefined);
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-    return res.json();
   }
 
   /* Verses of one chapter -> paragraphs. A leading ¶ starts a paragraph, " | " splits poetry lines, verse 0 is a
@@ -107,7 +101,7 @@
 
   function render(book, ch, doc, verse) {
     const title = `${book.name} ${ch}`;
-    document.title = `${title} · Vox Antiqua`;
+    document.title = `${title} · Vox Veritatis`;
     $("title").textContent = title;
     if (state.shown !== book) fillChapters(book);
     state.shown = book;
@@ -140,7 +134,7 @@
       return fail("Pasal ini tidak ada. Pilih kitab dan pasal di atas.");
     }
     try {
-      const doc = await getJSON(`text/${book.code}/${ch}.json`);
+      const doc = await data.json(`text/${book.code}/${ch}.json`);
       if (token === state.token) render(book, ch, doc, m[3]);   // ignore a slow answer for a page we already left
     } catch (e) {
       console.error(e);
@@ -164,20 +158,12 @@
     }
   }
 
-  function fillFooter(manifest) {
-    const ul = el("ul");
-    for (const line of manifest.attribution) ul.append(el("li", "", line));
-    $("foot").replaceChildren(el("p", "", `Lisensi: ${manifest.license}`), ul, el("p", "", `Data ${manifest.build}, ${manifest.counts.verses} ayat.`));
-  }
-
   async function init() {
     try {
-      const manifest = await getJSON("manifest.json", true);
-      state.build = manifest.build;
-      state.books = await getJSON("books.json");
+      data.build = (await data.json("manifest.json", true)).build;
+      state.books = await data.json("books.json");
       state.by = Object.fromEntries(state.books.map((b) => [b.code, b]));
       fillBooks();
-      fillFooter(manifest);
     } catch (e) {
       console.error(e);
       $("title").textContent = "Data tidak ditemukan";
@@ -191,4 +177,5 @@
   }
 
   init();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(console.error);   // offline reading and install
 })();

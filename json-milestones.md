@@ -56,7 +56,7 @@ Method: stage 1 database built from the public sources (books, words, lexicon), 
 | search ot + nt (extrapolated) | 2 | ~5 MB | ~1.4 MB |
 | lemma.json | 1 | 1.1 MB | 0.34 MB |
 
-Total about 2,730 files and 54 MB. Cloudflare Pages free allows 20,000 files and 25 MiB per file
+Total about 2,730 files and 54 MB (estimate). The real stage 1 export measures 2,582 files, 39.2 MB raw, ~10.9 MB gzip (word glosses in English, fallback text); the natural Indonesian text adds a few MB. Cloudflare Pages free allows 20,000 files and 25 MiB per file
 ([limits](https://developers.cloudflare.com/pages/platform/limits/)).
 A reader loads about 2 KB gzip to read a chapter, and about 6 KB more for the word view (medians).
 
@@ -73,7 +73,8 @@ A reader loads about 2 KB gzip to read a chapter, and about 6 KB more for the wo
 
 ## Client
 
-- Vanilla JS and about 3 KB of own CSS. Flask and FlightPHP are not needed for static files. Pico CSS is left out,
+- Words in the text are tappable (`<span class="w" data-s="H430">`); every verse number is a button that opens the verse word by word, which is also the keyboard path. The panel is a native `<dialog>`; a definition is copied node by node keeping only `<b>`, `<i>`, `<br>`.
+- Vanilla JS and about 5 KB of own CSS. Flask and FlightPHP are not needed for static files. Pico CSS is left out,
   because its colours would need overriding and checking for AAA anyway.
 - Hash routes: `#GEN.1`, `#G3056`, `#q=pada+mula`.
 - AAA contrast (7:1) for reading text, AA for navigation; keyboard use, `lang="he" dir="rtl"` / `lang="grc"`,
@@ -88,7 +89,7 @@ One script or page file per step, tested on `testkit/mkdb.py` before sending.
 |---|---|---|---|
 | M1 | `scripts/export_json.py` + `testkit/test_json.py`: manifest, books, text. `--book`/`--group`/`--testament` | Prints books, chapters, verses, translated vs gloss fallback, files, bytes, largest file. Full run: 66 / 1,189 / 31,218 | Done. Toy tests 18/18. Real stage 1 database: 66 / 1,189 / 31,218 verses (all fallback, no translations loaded), 1,191 files, 3.3 MB raw, ~1.4 MB gzip, largest PSA 119 (10 KB), 7.5 s. Not yet run on your full database |
 | M2 | `web/index.html`, `app.js`, `style.css` + `testkit/test_web.js`: read a chapter | Works locally and on a phone; contrast checked | Done. jsdom tests 26/26 (page logic, safe text, no inline script, contrast, spacing). Real headless Chromium on 390 px and 1100 px, light and dark: axe (WCAG 2.2 A/AA/AAA rules + best practice) 0 violations, no horizontal scroll, no console errors. Not yet seen on a physical phone or screen reader. Later changes: renamed Vox Veritatis (web/ only); license on its own page (`license.html`); data URL setting; install and offline (`sw.js`). jsdom tests now 43/43. Real Chromium: Chrome reports no manifest or installability errors, visited chapters and the license page open with the web server stopped, an unvisited chapter shows the error message, and `?data=https://example.org/` is refused by the CSP |
-| M3 | words, lex, morph export + tap-a-word panel | Words 446,154 (TR reading B); AI gloss coverage printed | Todo |
+| M3 | words, lex, morph export + tap-a-word panel (`export_json.py`, `panel.js`) | Words 446,154 (TR reading B); AI gloss coverage printed | Done. `test_json.py` 28/28, `test_web.js` 57/57. Real stage 1 database: 446,154 words (equals the database), 22,717 lexicon entries in 201 files, 2,582 files, 39.2 MB raw, ~10.9 MB gzip, 12 s. Gloss coverage is printed by source (stage 1 only: 99.8% English lexicon, so no AI glosses in that run). Morphology: 1,818 codes used by words, 32 with no description (125 words, the raw code is shown). Real Chromium, 390 px, light and dark: axe 0 violations with the page, the word panel and the verse panel open; Esc closes; focus moves to the panel title. Not yet run on your full database, not tried with a screen reader |
 | M4 | occ, search files + search box | All four search types pass tests; real search time noted | Todo |
 | M5 | `_headers`, README section with the API shapes, deploy | Live on Pages | Todo |
 
@@ -109,6 +110,6 @@ npx wrangler pages deploy web
 
 ## Handoff
 
-M1 and M2 done (renamed Vox Veritatis, license page, data URL setting, install and offline). Next: M3 (words, lexicon and morphology export, tap-a-word panel). Open the page with `python -m http.server -d web 8000` (not file://); `web/data/` is generated, keep it out of git. Reuse `bible_export_common.py` (book selection, gloss priority,
+M1 to M3 done. Next: M4 (occurrences and search files, search box). The export is `python scripts\export_json.py --db output\interlinear.sqlite --out web\data\v1`; run it again after any gloss or translation change. Open the page with `python -m http.server -d web 8000` (not file://); `web/data/` is generated, keep it out of git. Reuse `bible_export_common.py` (book selection, gloss priority,
 verse translation) and `book_names_id.py`. `README.md` describes a `functions/` read API that is not in the repo;
 this static export can replace it for read access.

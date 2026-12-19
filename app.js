@@ -4,16 +4,11 @@
 (() => {
   "use strict";
   const data = window.VoxData;
-  const TAG = /\{[HG]\d+\}/g;                      // Strong's tags are not shown yet (M3 turns them into links)
+  const { el } = data;
+  const TAG = /\{[HG]\d+\}/g;                      // a Strong's tag after a translated word, e.g. mula{H7225}
+  const WORD = /([\p{L}\p{M}\p{N}'’-]+)((?:\{[HG]\d+\})+)/gu;   // a word with its tag(s): it becomes tappable
   const $ = (id) => document.getElementById(id);
-  const state = { books: [], by: {}, shown: null, token: 0, first: true };
-
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text) e.textContent = text;
-    return e;
-  }
+  const state = { books: [], by: {}, shown: null, ch: 0, token: 0, first: true };
 
   /* Verses of one chapter -> paragraphs. A leading ¶ starts a paragraph, " | " splits poetry lines, verse 0 is a
      Psalm title, and a verse listed in "gloss" (no translation yet) stands alone. */
@@ -22,7 +17,7 @@
     let cur = null;
     for (const [n, raw] of Object.entries(verses)) {
       const text = raw.trim();
-      const lines = text.replace(/^¶\s*/, "").replace(TAG, "").replace(/[ \t]+/g, " ").split("|").map((s) => s.trim()).filter(Boolean);
+      const lines = text.replace(/^¶\s*/, "").replace(/[ \t]+/g, " ").split("|").map((s) => s.trim()).filter((s) => s.replace(TAG, "").trim());
       if (!lines.length) continue;
       const alone = n === "0" || gloss.includes(+n);
       if (alone || text.startsWith("¶") || !cur) {
@@ -35,6 +30,20 @@
     return out;
   }
 
+  /* One line of text: each word followed by tags becomes <span class="w" data-s="H430 H853">; stray tags are dropped. */
+  function appendLine(parent, line) {
+    let pos = 0;
+    const text = (s) => { if (s) parent.append(s.replace(TAG, "")); };
+    for (const m of line.matchAll(WORD)) {
+      text(line.slice(pos, m.index));
+      const w = el("span", "w", m[1]);
+      w.dataset.s = m[2].match(/[HG]\d+/g).join(" ");
+      parent.append(w);
+      pos = m.index + m[0].length;
+    }
+    text(line.slice(pos));
+  }
+
   function toNode(par) {
     const p = el("p", par.cls);
     const poetry = par.items.some((i) => i.lines.length > 1);
@@ -44,13 +53,17 @@
       if (item.n === "0") p.id = "v0";
       else {
         const sup = el("sup", "vn");
+        const button = el("button", "vb", item.n);          // opens the verse word by word
         sup.id = "v" + item.n;
-        sup.append(el("span", "sr", "ayat "), item.n);
+        button.type = "button";
+        button.dataset.v = item.n;
+        button.setAttribute("aria-label", `ayat ${item.n}, kata demi kata`);
+        sup.append(button);
         p.append(sup, " ");
       }
       item.lines.forEach((line, j) => {
         if (j) p.append(el("br"));
-        p.append(line);
+        appendLine(p, line);
       });
     });
     return p;
@@ -96,6 +109,7 @@
     $("error").textContent = message;
     $("error").hidden = false;
     $("note").hidden = true;
+    $("hint").hidden = true;
     $("text").replaceChildren();
   }
 
@@ -105,12 +119,14 @@
     $("title").textContent = title;
     if (state.shown !== book) fillChapters(book);
     state.shown = book;
+    state.ch = ch;
     $("book").value = book.code;
     $("chapter").value = ch;
     $("error").hidden = true;
     const gloss = doc.gloss || [];
     $("note").textContent = noteFor(gloss, Object.keys(doc.verses).length);
     $("note").hidden = !gloss.length;
+    $("hint").hidden = !Object.values(doc.verses).some((v) => /\{[HG]\d+\}/.test(v));
     $("text").replaceChildren(...paragraphs(doc.verses, gloss).map(toNode));
     setLink($("prev"), neighbor(book, ch, -1), "<");
     setLink($("next"), neighbor(book, ch, 1), ">");
@@ -171,6 +187,12 @@
     }
     $("book").addEventListener("change", () => { location.hash = `${$("book").value}.1`; });
     $("chapter").addEventListener("change", () => { location.hash = `${$("book").value}.${$("chapter").value}`; });
+    $("text").addEventListener("click", (e) => {            // one listener for every word and verse number
+      const word = e.target.closest(".w");
+      const verse = e.target.closest(".vb");
+      if (word) window.VoxPanel.word(word.dataset.s.split(" "));
+      else if (verse) window.VoxPanel.verse(state.shown, state.ch, verse.dataset.v);
+    });
     $("skip").addEventListener("click", (e) => { e.preventDefault(); $("title").focus(); });
     window.addEventListener("hashchange", route);
     route();

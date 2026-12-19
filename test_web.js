@@ -38,9 +38,22 @@ put("text/GEN/1.json", { book: "GEN", chapter: 1, verses: {
 put("text/GEN/2.json", { book: "GEN", chapter: 2, verses: { 1: "¶ satu", 2: "dua" }, gloss: [1, 2] });
 put("text/GEN/3.json", { book: "GEN", chapter: 3, verses: { 0: "Untuk pemimpin | pujian{H4210}", 1: "¶ Mengapa bangsa-bangsa ribut" } });
 put("text/EXO/1.json", { book: "EXO", chapter: 1, verses: { 1: "¶ Inilah nama" } });
+put("lex/H4.json", { H430: [
+  { d: "H430G", w: "אֱלֹהִים", t: "e.lo.him", e: "God", i: "Allah", m: "<b>gods</b> and <i>plural</i><img src=x onerror=\"window.__pwned=2\"><script>window.__pwned=3</script>" },
+  { d: "H430H", w: "אֱלֹהִים", t: "e.lo.him", e: "(LORD)-Elohe" }] });
+put("lex/H72.json", { H7225: [{ d: "H7225G", w: "רֵאשִׁית", t: "re.shit", e: "first", i: "permulaan" }, { d: "H7225H", w: "רֵאשִׁית", t: "re.shit", e: "beginning" }] });
+put("lex/H90.json", { H9003: [{ d: "H9003", w: "בְּ", t: "be.", e: "in" }] });
+put("lex/H12.json", { H1254: [{ d: "H1254A", w: "בָּרָא", t: "ba.ra", e: "to create", i: "menciptakan" }] });
+put("lex/H8.json", { H853: [{ d: "H853", w: "אֵת", t: "'et", e: "(object marker)" }] });
+put("lex/G7.json", { G746: [{ d: "G746", w: "ἀρχή", t: "arche", e: "beginning", i: "permulaan" }] });
+put("morph.json", { HR: "Preposition", HNcfsa: "Noun, Feminine, Singular, Absolute", HVqp3ms: "Verb, Qal, Perfect", "N-DSF": "Noun, Dative, Singular, Feminine" });
+put("words/GEN/1.json", { book: "GEN", chapter: 1, fields: ["surface", "translit", "strongs", "morph", "gloss"], verses: { 1: [
+  ["בְּ/רֵאשִׁית", "be./re.Shit", ["H9003", "H7225G"], ["HR", "HNcfsa"], "permulaan"], ["בָּרָא", "ba.Ra'", ["H1254A"], ["HVqp3ms"], "menciptakan"]] } });
+put("words/MAT/3.json", { book: "MAT", chapter: 3, fields: ["surface", "translit", "strongs", "morph", "gloss"], verses: { 1: [
+  ["arch", "arch", ["G746"], ["N-DSF"], "permulaan"], ["en", "en", ["G1722"], ["PREP"], "di"]] } });
 put("text/MAT/3.json", { book: "MAT", chapter: 3, verses: { 1: "¶ Pada mulanya{G3056}" } });
 
-const PAGES = { "index.html": ["base.js", "app.js"], "license.html": ["base.js", "license.js"] };
+const PAGES = { "index.html": ["base.js", "panel.js", "app.js"], "license.html": ["base.js", "license.js"] };
 function open({ delay = {}, hash = "", search = "", scroll = [], page = "index.html", meta = "" } = {}) {
   const urls = [], warns = [], opts = [];
   const vc = new VirtualConsole();
@@ -59,6 +72,9 @@ function open({ delay = {}, hash = "", search = "", scroll = [], page = "index.h
   };
   w.HTMLElement.prototype.scrollIntoView = function () { scroll.push(this.id); };
   w.scrollTo = () => {};
+  const dlg = w.HTMLDialogElement.prototype;                  // jsdom has no showModal or close
+  dlg.showModal = function () { this.setAttribute("open", ""); };
+  dlg.close = function () { this.removeAttribute("open"); this.dispatchEvent(new w.Event("close")); };
   for (const s of PAGES[page]) w.eval(read(s));
   return { w, d: w.document, urls, warns, opts, q: (s) => w.document.querySelector(s), qa: (s) => [...w.document.querySelectorAll(s)] };
 }
@@ -116,9 +132,10 @@ function loadSW() {
     p.urls[0] === "http://localhost/data/v1/manifest.json" && p.opts[0].cache === "no-cache" && p.urls.slice(1).every((u) => u.endsWith("?v=abc1234567")));
   const ps = p.qa("#text p");
   check("paragraphs: a ¶ starts one, verses 1-2 share the first, tags and the ¶ are not shown",
-    ps.length === 3 && ps[0].textContent.replace(/\s+/g, " ").trim() === "ayat 1 Pada mula Allah menciptakan langit ayat 2 Bumi belum berbentuk"
+    ps.length === 3 && ps[0].textContent.replace(/\s+/g, " ").trim() === "1 Pada mula Allah menciptakan langit 2 Bumi belum berbentuk"
     && !p.q("#text").textContent.includes("{") && !p.q("#text").textContent.includes("¶"));
-  check("verse numbers are <sup> with an id and a hidden 'ayat' for screen readers", p.q("#v1").tagName === "SUP" && p.q("#v1 .sr").textContent === "ayat " && p.q("#v2"));
+  check("verse numbers are <sup> with an id and a button that says 'ayat N, kata demi kata'",
+    p.q("#v1").tagName === "SUP" && p.q("#v1 button").getAttribute("aria-label") === "ayat 1, kata demi kata" && p.q("#v1 button").dataset.v === "1" && p.q("#v1 button").type === "button");
   check("poetry: lines split at ' | ' with <br>, class poetry", ps[1].classList.contains("poetry") && ps[1].querySelectorAll("br").length === 2 && ps[1].textContent.includes("yang tidak berjalan"));
   check("a verse without translation stands alone (class gl) and a note names it",
     ps[2].classList.contains("gl") && !p.q("#note").hidden && p.q("#note").textContent === "Ayat 4 belum diterjemahkan; ditampilkan sebagai glos kata demi kata.");
@@ -169,6 +186,73 @@ function loadSW() {
   fs.renameSync(path.join(root, "data/v1/manifest.off"), path.join(root, "data/v1/manifest.json"));
   check("without data the page explains what to run", /export_json\.py/.test(nodata.q("#error").textContent) && nodata.q("#title").textContent === "Data tidak ditemukan");
 
+  // ---- tappable words and the word panel ----
+  const t = open();
+  await until(() => t.q("#text p"));
+  check("a word followed by tags is a span with the numbers in data-s (several tags: one span); the hint shows only when there are tags",
+    t.qa("#text .w").length === 4 && t.q('.w[data-s="H430"]').textContent === "Allah" && t.q('.w[data-s="H1254 H853"]').textContent === "menciptakan"
+    && t.q('.w[data-s="H3068"]').textContent === "itu" && !t.q("#hint").hidden && t.q("#hint").textContent.includes("Ketuk"));
+  t.q('.w[data-s="H430"]').click();
+  await until(() => t.qa("#panel-body section").length);
+  const dlg = t.q("#panel"), orig = t.q("#panel-body .orig");
+  check("tapping a word opens the dialog with its entries: original word (lang he, rtl), Indonesian gloss first and English in brackets, transliteration",
+    dlg.hasAttribute("open") && dlg.getAttribute("aria-labelledby") === "panel-title" && t.q("#panel-title").textContent === "H430" && t.qa("#panel-body section").length === 2
+    && orig.lang === "he" && orig.dir === "rtl" && orig.textContent === "אֱלֹהִים" && t.q("#panel-body .gl").textContent === "Allah (God)" && t.q("#panel-body .tr").textContent === "e.lo.him");
+  check("the definition keeps <b> and <i> only: an <img onerror> and a <script> in the data do nothing; the first definition is open",
+    t.q(".def b").textContent === "gods" && t.q(".def i").textContent === "plural" && !t.q("#panel-body img") && !t.q("#panel-body script") && t.w.__pwned === undefined && t.q("details").open);
+  t.q("#panel-close").click();
+  t.q('.w[data-s="H430"]').click();
+  await until(() => t.qa("#panel-body section").length);
+  check("the close button closes the dialog; a second tap reuses the lexicon file (fetched once, with ?v=build)",
+    t.urls.filter((u) => u.includes("lex/H4.json")).length === 1 && t.urls.find((u) => u.includes("lex/H4.json")).endsWith("?v=abc1234567"));
+  dlg.click();
+  check("a click on the backdrop closes it", !dlg.hasAttribute("open"));
+  t.q('.w[data-s="H1254 H853"]').click();
+  await until(() => t.qa("#panel-body section").length === 2);
+  check("a word with two tags shows both entries in order", t.q("#panel-title").textContent === "H1254, H853" && t.qa("#panel-body .orig").map((e) => e.textContent).join() === "בָּרָא,אֵת");
+  t.w.VoxPanel.word(["H9004"]);
+  await until(() => /Tidak ada entri/.test(t.q("#panel-body").textContent));
+  check("a number with no entry says so", t.q("#panel-body").textContent === "Tidak ada entri untuk H9004.");
+  fs.renameSync(path.join(root, "data/v1/lex/G7.json"), path.join(root, "data/v1/lex/G7.off"));    // a file this page has not loaded yet
+  t.w.VoxPanel.word(["G746"]);
+  await until(() => /tidak dapat dimuat/.test(t.q("#panel-body").textContent));
+  fs.renameSync(path.join(root, "data/v1/lex/G7.off"), path.join(root, "data/v1/lex/G7.json"));
+  check("a failed download shows a message in the panel", /tidak dapat dimuat/.test(t.q("#panel-body").textContent) && dlg.hasAttribute("open"));
+  t.q("#panel-close").click();
+
+  t.q("#v1 button").click();
+  await until(() => t.qa("#panel-body li.iw").length);
+  const rows = t.qa("#panel-body li.iw");
+  check("a verse number shows the verse word by word: original (he, rtl, '/' as a dot), transliteration, gloss, Strong's buttons, morphology in words",
+    t.q("#panel-title").textContent === "Kejadian 1:1" && t.q("#panel-back").hidden && rows.length === 2
+    && rows[0].querySelector(".orig").textContent === "בְּ·רֵאשִׁית" && rows[0].querySelector(".orig").dir === "rtl" && rows[0].querySelector("i").textContent === "be./re.Shit"
+    && rows[0].querySelector(".gl").textContent === "permulaan" && [...rows[0].querySelectorAll(".sbtn")].map((b) => b.textContent).join() === "H9003,H7225G"
+    && rows[0].querySelector(".mo").textContent === "Preposition + Noun, Feminine, Singular, Absolute");
+  rows[0].querySelectorAll(".sbtn")[1].click();
+  await until(() => t.q("#panel-title").textContent === "H7225G" && t.qa("#panel-body section").length);
+  const senses = t.qa("#panel-body section h3 .num").map((n) => n.textContent.trim());
+  check("a Strong's button opens that sense first (then the others), shows 'Kembali', and moves focus to the panel title",
+    senses.join() === "H7225G,H7225H" && !t.q("#panel-back").hidden && t.q("#panel-body .gl").textContent === "permulaan (first)" && t.d.activeElement === t.q("#panel-title"));
+  t.q("#panel-back").click();
+  await until(() => t.qa("#panel-body li.iw").length);
+  check("'Kembali' returns to the verse", t.q("#panel-title").textContent === "Kejadian 1:1" && t.q("#panel-back").hidden && t.qa("#panel-body li.iw").length === 2);
+  t.q("#panel-close").click();
+  t.q("#v2 button").click();
+  await until(() => /Belum ada data kata/.test(t.q("#panel-body").textContent));
+  check("a verse with no word data says so", t.q("#panel-body").textContent === "Belum ada data kata untuk ayat ini." && t.q("#panel-title").textContent === "Kejadian 1:2");
+  t.q("#panel-close").click();
+  await nav(t, "#GEN.2");
+  check("the hint is hidden on a chapter without tags", t.q("#hint").hidden);
+
+  const g = open({ hash: "#MAT.3" });
+  await until(() => g.q("#text p"));
+  g.q("#v1 button").click();
+  await until(() => g.qa("#panel-body li.iw").length);
+  const gr = g.qa("#panel-body li.iw");
+  check("Greek words: transliteration shown once, language grc, morphology decoded, a code with no description is shown as it is",
+    gr[0].querySelector(".orig").textContent === "arch" && gr[0].querySelector(".orig").lang === "grc" && !gr[0].querySelector("i")
+    && gr[0].querySelector(".mo").textContent === "Noun, Dative, Singular, Feminine" && gr[1].querySelector(".mo").textContent === "PREP");
+
   // ---- license page ----
   const lic = open({ page: "license.html" });
   await until(() => !lic.q("#info").hidden);
@@ -205,7 +289,7 @@ function loadSW() {
   check("index.html: lang id, viewport, a CSP without inline script or style, every select has a label, one h1",
     /<html lang="id">/.test(html) && /name="viewport"/.test(html) && /Content-Security-Policy[^>]*script-src 'self'; style-src 'self'/.test(html)
     && !/<style|\son\w+=|style=/.test(html) && /for="book"/.test(html) && /for="chapter"/.test(html) && (html.match(/<h1/g) || []).length === 1);
-  check("no script builds HTML from data or evaluates strings", ["app.js", "base.js", "license.js", "sw.js"].every((f) => !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/.test(read(f))));
+  check("no script builds HTML from data or evaluates strings", ["app.js", "base.js", "panel.js", "license.js", "sw.js"].every((f) => !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/.test(read(f))));
 
   // ---- colour contrast (WCAG): text 7:1 (AAA), controls and footer 4.5:1, borders and focus 3:1 ----
   const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.2126 * ch(n >> 16) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255); };

@@ -57,7 +57,40 @@ sup.vn { margin-right: .15em; font-size: .7em; line-height: 0; font-weight: 700;
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 p.poetry { padding-left: 2em; text-indent: -2em; }
 p.st { text-align: center; font-style: italic; }
-p.gl { padding-left: 1rem; border-left: .25rem solid var(--border); }
+article p.gl { padding-left: 1rem; border-left: .25rem solid var(--border); }
 
 .note { margin: 0 0 1.5rem; padding: .75rem 1rem; font: 1rem/1.5 system-ui, "Segoe UI", sans-serif; background: var(--panel); border: 2px solid var(--border); border-radius: .4rem; }
 main > nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+
+/* tappable words and verse numbers */
+.w { cursor: pointer; border-radius: .2em; }
+.w:hover { background: var(--panel); }
+.vb { position: relative; margin: -.15em -.1em; padding: .15em .2em; font: inherit; font-weight: inherit; line-height: 1; color: inherit; background: none; border: 0; cursor: pointer; }
+.vb::after { content: ""; position: absolute; inset: -.5em -.3em; }   /* a larger touch area that does not move the text */
+.hint { margin: 0 0 1.5rem; font: 1rem/1.5 system-ui, "Segoe UI", sans-serif; color: var(--muted); }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button.btn { cursor: pointer; }
+
+/* word panel */
+dialog { width: min(40rem, calc(100vw - 1rem)); max-height: 88vh; padding: 0; overflow: auto; color: var(--fg); background: var(--bg); border: 2px solid var(--border); border-radius: .6rem; }
+dialog::backdrop { background: rgb(0 0 0 / .65); }
+dialog .bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; background: var(--panel); border-bottom: 1px solid var(--border); }
+#panel-title { flex: 1; margin: 0; font: 700 1.125rem/1.3 system-ui, "Segoe UI", sans-serif; text-align: center; overflow-wrap: anywhere; }
+#panel-title:focus { outline: none; }
+#panel-body { padding: 1rem; overflow-wrap: anywhere; }
+#panel-body h3 { margin: 1.25rem 0 .25rem; font-size: 1.125rem; line-height: 1.3; }
+#panel-body section:first-child h3 { margin-top: 0; }
+#panel-body p { margin: 0 0 .5rem; }
+.orig { font-size: 1.5rem; line-height: 1.4; }
+.orig[lang="he"] { font-family: "SBL Hebrew", "Ezra SIL", "Noto Serif Hebrew", "Times New Roman", serif; }
+.num { font: 400 .9375rem system-ui, "Segoe UI", sans-serif; color: var(--muted); }
+.tr { font-style: italic; }
+summary { cursor: pointer; font-family: system-ui, "Segoe UI", sans-serif; color: var(--link); }
+.def { margin-top: .5rem; }
+ol.iws { margin: 0; padding: 0; list-style: none; }
+li.iw { padding: .75rem 0; border-top: 1px solid var(--border); }
+li.iw:first-child { border-top: 0; }
+li.iw .gl { font-weight: 700; margin: 0; }
+li.iw .sn { margin: .25rem 0; }
+.sbtn { min-height: 2rem; padding: 0 .6rem; font: .9375rem system-ui, "Segoe UI", sans-serif; color: var(--link); background: var(--bg); border: 2px solid var(--border); border-radius: .4rem; cursor: pointer; }
+.mo { margin: 0; font: .9375rem/1.4 system-ui, "Segoe UI", sans-serif; color: var(--muted); }

@@ -25,6 +25,12 @@
   const data = {
     base: resolve(),
     build: "",                                   // set by the page once manifest.json is read; added to every other URL
+    el(tag, cls, text) {                         // a new element, text set as text (never as HTML)
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text) e.textContent = text;
+      return e;
+    },
     async json(path, fresh) {
       const url = new URL(path, data.base).href + (fresh ? "" : "?v=" + data.build);
       const res = await fetch(url, fresh ? { cache: "no-cache" } : undefined);

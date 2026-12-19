@@ -4,7 +4,7 @@
    manifest.json (the data's build id): network first; when the build changes the data cache is emptied. */
 const SHELL = "vv-shell";
 const DATA = "vv-data";
-const PRECACHE = ["./", "index.html", "license.html", "base.js", "app.js", "license.js", "style.css", "icons/icon.svg", "icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "license.html", "base.js", "panel.js", "app.js", "license.js", "style.css", "icons/icon.svg", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));

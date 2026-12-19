@@ -6,16 +6,16 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1f1f1f" media="(prefers-color-scheme: dark)">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://ksl.alkitabiah.org; base-uri 'none'; form-action 'none'">
-<!-- Data source: leave as is for data/v1 next to this page, or set a URL (its host must also be in connect-src above): -->
-<meta name="vox-data" content="https://ksl.alkitabiah.org/data/v1/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
+<!-- Data source: leave as is for data/v1 next to this page, or set a URL (its host must also be in connect-src above):
+<meta name="vox-data" content="https://cdn.jsdelivr.net/gh/USER/REPO@v1.0.0/web/data/v1/"> -->
 <title>Vox Veritatis</title>
-<link rel="canonical" href="https://ksl.alkitabiah.org/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <script src="base.js" defer></script>
+<script src="panel.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -31,6 +31,7 @@
   <h1 id="title" tabindex="-1">Memuat…</h1>
   <p id="note" class="note" hidden></p>
   <p id="error" class="note" role="alert" hidden></p>
+  <p id="hint" class="hint" hidden>Ketuk sebuah kata untuk melihat arti Ibrani atau Yunaninya. Ketuk nomor ayat untuk melihat ayat itu kata demi kata.</p>
   <article id="text" lang="id"></article>
   <nav aria-label="Pasal sebelumnya dan berikutnya">
     <a id="prev" class="btn" href="#" hidden></a>
@@ -38,6 +39,14 @@
   </nav>
   <noscript><p class="note">Halaman ini memerlukan JavaScript.</p></noscript>
 </main>
+<dialog id="panel" aria-labelledby="panel-title">
+  <div class="bar">
+    <button type="button" id="panel-back" class="btn" hidden>‹ Kembali</button>
+    <h2 id="panel-title" tabindex="-1"></h2>
+    <button type="button" id="panel-close" class="btn">Tutup</button>
+  </div>
+  <div id="panel-body"></div>
+</dialog>
 <footer><a href="license.html">Lisensi dan sumber data</a></footer>
 </body>
 </html>
